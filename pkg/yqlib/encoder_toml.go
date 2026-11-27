@@ -115,7 +115,18 @@ func (te *tomlEncoder) formatScalar(node *CandidateNode) string {
 	case "!!str":
 		// Quote strings per TOML spec
 		return fmt.Sprintf("%q", node.Value)
-	case "!!bool", "!!int", "!!float":
+	case "!!bool":
+		// TOML only spells booleans `true`/`false`, YAML also allows `True`/`FALSE`.
+		switch strings.ToLower(node.Value) {
+		case "true":
+			return "true"
+		case "false":
+			return "false"
+		}
+		return node.Value
+	case "!!float":
+		return tomlFloat(node.Value)
+	case "!!int":
 		return node.Value
 	case "!!null":
 		// TOML does not have null; encode as empty string
@@ -123,6 +134,30 @@ func (te *tomlEncoder) formatScalar(node *CandidateNode) string {
 	default:
 		return node.Value
 	}
+}
+
+// tomlFloat rewrites YAML float spellings that TOML does not accept:
+// `.inf`/`-.Inf`/`.nan` become `inf`/`-inf`/`nan`, and a leading or trailing
+// dot gets the digit TOML requires (`.5` -> `0.5`, `1.` -> `1.0`).
+func tomlFloat(value string) string {
+	switch strings.ToLower(value) {
+	case ".inf", "+.inf":
+		return "inf"
+	case "-.inf":
+		return "-inf"
+	case ".nan", "+.nan", "-.nan":
+		return "nan"
+	}
+	if strings.HasPrefix(value, ".") {
+		return "0" + value
+	}
+	if strings.HasPrefix(value, "-.") || strings.HasPrefix(value, "+.") {
+		return value[:1] + "0" + value[1:]
+	}
+	if strings.HasSuffix(value, ".") {
+		return value + "0"
+	}
+	return value
 }
 
 func (te *tomlEncoder) encodeRootMapping(w io.Writer, node *CandidateNode) error {

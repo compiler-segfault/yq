@@ -706,6 +706,13 @@ var tomlScenarios = []formatScenario{
 		scenarioType: "encode",
 	},
 	{
+		skipDoc:      true,
+		description:  "Encode: normalise YAML number and bool spellings for TOML",
+		input:        "a: .inf\nb: -.Inf\nc: .nan\nd: .5\ne: 1.\nf: True\ng: FALSE\n",
+		expected:     "a = inf\nb = -inf\nc = nan\nd = 0.5\ne = 1.0\nf = true\ng = false\n",
+		scenarioType: "encode",
+	},
+	{
 		description:  "Roundtrip: sample table",
 		input:        rtSampleTable,
 		expression:   ".",
